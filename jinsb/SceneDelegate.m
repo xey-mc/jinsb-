@@ -18,11 +18,11 @@
     // This delegate does not imply the connecting scene or session are new (see `application:configurationForConnectingSceneSession` instead).
     // two tabs: the log with the actions, and the tweaks with their settings (PrefsUI.m)
     UINavigationController *log = [[UINavigationController alloc] initWithRootViewController:[MainViewController new]];
-    log.tabBarItem = [[UITabBarItem alloc] initWithTitle:@"Log" image:[UIImage systemImageNamed:@"text.alignleft"] tag:0];
+    log.tabBarItem = [[UITabBarItem alloc] initWithTitle:@"日志" image:[UIImage systemImageNamed:@"text.alignleft"] tag:0];
     UINavigationController *tweaks = [[UINavigationController alloc] initWithRootViewController:[TweaksViewController new]];
-    tweaks.tabBarItem = [[UITabBarItem alloc] initWithTitle:@"Tweaks" image:[UIImage systemImageNamed:@"slider.horizontal.3"] tag:1];
+    tweaks.tabBarItem = [[UITabBarItem alloc] initWithTitle:@"插件" image:[UIImage systemImageNamed:@"slider.horizontal.3"] tag:1];
     UINavigationController *sources = [[UINavigationController alloc] initWithRootViewController:[SourcesViewController new]];
-    sources.tabBarItem = [[UITabBarItem alloc] initWithTitle:@"Sources" image:[UIImage systemImageNamed:@"shippingbox"] tag:2];
+    sources.tabBarItem = [[UITabBarItem alloc] initWithTitle:@"插件源" image:[UIImage systemImageNamed:@"shippingbox"] tag:2];
     UITabBarController *tabs = [UITabBarController new]; tabs.viewControllers = @[log, tweaks, sources];
     if ([NSProcessInfo.processInfo.arguments containsObject:@"tab=tweaks"]) tabs.selectedIndex = 1;
     if ([NSProcessInfo.processInfo.arguments containsObject:@"tab=sources"]) tabs.selectedIndex = 2;

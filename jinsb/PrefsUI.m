@@ -5,6 +5,15 @@
 #import "Sources.h"
 #import "Script.h"
 
+// 汉化：选项的显示名（存储值保持英文，避免破坏插件逻辑）
+static NSString *zh_option(NSString *option) {
+    static NSDictionary *map; static dispatch_once_t once;
+    dispatch_once(&once, ^{ map = @{ @"Regular": @"常规", @"Medium": @"中等", @"Semibold": @"半粗", @"Bold": @"粗体",
+        @"Automatic": @"自动", @"Beside the bell": @"铃铛旁", @"One line at the top": @"顶部一行",
+        @"Sideways (iOS 27.3)": @"横向（iOS 27.3）", @"Down": @"向下", @"Cube": @"立方体" }; });
+    return map[option] ?: option;
+}
+
 // ---------------- one tweak's settings ----------------
 @interface TweakPrefsViewController () <UITextFieldDelegate>
 @property (nonatomic, copy) NSString *tweak;
@@ -18,7 +27,7 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.tableView.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
-    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"Defaults" style:UIBarButtonItemStylePlain target:self action:@selector(defaults)];
+    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"恢复默认" style:UIBarButtonItemStylePlain target:self action:@selector(defaults)];
 }
 - (void)defaults { [self.view endEditing:YES]; prefs_reset(_tweak); [self.tableView reloadData]; }
 - (NSArray<NSDictionary *> *)settings { return [_rows filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *r, id b) { return [r[@"kind"] integerValue] != PrefNote; }]]; }
@@ -65,7 +74,7 @@ static NSString *number_text(double v, double step) { return step >= 1 ? [NSStri
         NSMutableArray *items = [NSMutableArray array]; NSString *now = [value description];
         UIButtonConfiguration *conf = [UIButtonConfiguration plainButtonConfiguration]; conf.contentInsets = NSDirectionalEdgeInsetsMake(6, 6, 6, 0);
         UIButton *button = [UIButton buttonWithConfiguration:conf primaryAction:nil];
-        for (NSString *option in r[@"options"]) { UIAction *a = [UIAction actionWithTitle:option image:nil identifier:nil handler:^(UIAction *act) { prefs_set(tweak, key, option); [me.tableView reloadData]; }];
+        for (NSString *option in r[@"options"]) { UIAction *a = [UIAction actionWithTitle:zh_option(option) image:nil identifier:nil handler:^(UIAction *act) { prefs_set(tweak, key, option); [me.tableView reloadData]; }];
             a.state = [option isEqualToString:now] ? UIMenuElementStateOn : UIMenuElementStateOff; [items addObject:a]; }
         button.menu = [UIMenu menuWithChildren:items]; button.showsMenuAsPrimaryAction = YES; button.changesSelectionAsPrimaryAction = YES;
         [button sizeToFit]; CGRect f = button.frame; f.size.width = MIN(MAX(f.size.width, 60), 220); f.size.height = 36; button.frame = f;
@@ -82,7 +91,7 @@ static NSString *number_text(double v, double step) { return step >= 1 ? [NSStri
 @implementation TweaksViewController { NSArray<NSString *> *_names; NSArray<NSDictionary *> *_installed; }
 - (instancetype)init { return [super initWithStyle:UITableViewStyleInsetGrouped]; }
 - (void)viewDidLoad {
-    [super viewDidLoad]; self.title = @"Tweaks";
+    [super viewDidLoad]; self.title = @"插件";
     NSMutableArray *a = [NSMutableArray array]; for (NSString *n in rl_tweak_names()) if (![n isEqualToString:@"selftest"]) [a addObject:n]; _names = a;
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(reload) name:SourcesChanged object:nil];
 }
@@ -90,16 +99,16 @@ static NSString *number_text(double v, double step) { return step >= 1 ? [NSStri
 - (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; [self reload]; }
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tv { return _installed.count ? 2 : 1; }
 - (NSInteger)tableView:(UITableView *)tv numberOfRowsInSection:(NSInteger)s { return s ? _installed.count : _names.count; }
-- (NSString *)tableView:(UITableView *)tv titleForHeaderInSection:(NSInteger)s { return _installed.count ? (s ? @"From sources" : @"Built in") : nil; }
+- (NSString *)tableView:(UITableView *)tv titleForHeaderInSection:(NSInteger)s { return _installed.count ? (s ? @"来自插件源" : @"内置") : nil; }
 - (NSString *)tableView:(UITableView *)tv titleForFooterInSection:(NSInteger)s {
-    return s ? @"A tweak from a source starts and stops with its switch. Swipe a row to remove it."
-             : @"A switch chooses what the next Inject starts; a tweak that is already running stays until this app ends. Settings apply at once.";
+    return s ? @"来自插件源的插件随开关启停。左滑一行可移除。"
+             : @"开关决定下次注入时启动哪些插件；已运行的插件会持续到本 App 结束。设置立即生效。";
 }
 - (UITableViewCell *)tableView:(UITableView *)tv cellForRowAtIndexPath:(NSIndexPath *)ip {
     NSDictionary *package = ip.section ? _installed[ip.row] : nil; NSString *name = package ? package[@"id"] : _names[ip.row]; BOOL settings = prefs_schema(name).count > 0;
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
     cell.textLabel.text = package ? (package[@"name"] ?: name) : name;
-    cell.detailTextLabel.text = package ? [NSString stringWithFormat:@"%@%@", package[@"version"] ?: @"", settings ? @" · Settings" : @""] : settings ? @"Settings" : nil; cell.detailTextLabel.textColor = UIColor.secondaryLabelColor;
+    cell.detailTextLabel.text = package ? [NSString stringWithFormat:@"%@%@", package[@"version"] ?: @"", settings ? @" · 设置" : @""] : settings ? @"设置" : nil; cell.detailTextLabel.textColor = UIColor.secondaryLabelColor;
     cell.selectionStyle = settings ? UITableViewCellSelectionStyleDefault : UITableViewCellSelectionStyleNone;
     if (package) { cell.imageView.image = [UIImage systemImageNamed:@"puzzlepiece.extension"]; __weak UITableViewCell *weak = cell; NSString *shown = cell.textLabel.text;
         sources_icon(package, ^(UIImage *image) { UITableViewCell *c = weak; if (!image || ![c.textLabel.text isEqualToString:shown]) return;
@@ -126,6 +135,6 @@ static NSString *number_text(double v, double step) { return step >= 1 ? [NSStri
 - (BOOL)tableView:(UITableView *)tv canEditRowAtIndexPath:(NSIndexPath *)ip { return ip.section == 1; }
 - (UISwipeActionsConfiguration *)tableView:(UITableView *)tv trailingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)ip {
     if (ip.section != 1) return nil; NSString *identifier = _installed[ip.row][@"id"];
-    return [UISwipeActionsConfiguration configurationWithActions:@[[UIContextualAction contextualActionWithStyle:UIContextualActionStyleDestructive title:@"Remove" handler:^(UIContextualAction *a, UIView *v, void (^done)(BOOL)) { sources_uninstall(identifier); done(YES); }]]];
+    return [UISwipeActionsConfiguration configurationWithActions:@[[UIContextualAction contextualActionWithStyle:UIContextualActionStyleDestructive title:@"移除" handler:^(UIContextualAction *a, UIView *v, void (^done)(BOOL)) { sources_uninstall(identifier); done(YES); }]]];
 }
 @end

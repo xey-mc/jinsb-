@@ -38,8 +38,8 @@ NSString *app_log_text(void) { if (!gLog) return @""; @synchronized (gLog) { ret
     _tv = [[UITextView alloc] initWithFrame:self.view.bounds]; _tv.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     _tv.editable = NO; _tv.font = [UIFont monospacedSystemFontOfSize:10 weight:UIFontWeightRegular]; [self.view addSubview:_tv];
     self.navigationItem.rightBarButtonItems = @[
-        [[UIBarButtonItem alloc] initWithTitle:@"Inject" style:UIBarButtonItemStyleDone target:self action:@selector(inject)],
-        [[UIBarButtonItem alloc] initWithTitle:@"Respring" style:UIBarButtonItemStylePlain target:self action:@selector(respring)] ];
+        [[UIBarButtonItem alloc] initWithTitle:@"注入" style:UIBarButtonItemStyleDone target:self action:@selector(inject)],
+        [[UIBarButtonItem alloc] initWithTitle:@"注销重载" style:UIBarButtonItemStylePlain target:self action:@selector(respring)] ];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(refresh) name:AppLogDidChange object:nil];
     UIApplication.sharedApplication.idleTimerDisabled = YES;
     // A suspended app cannot answer hooks and SpringBoard's main thread would hang in the next hooked call: without a

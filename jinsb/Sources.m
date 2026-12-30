@@ -77,12 +77,12 @@ static NSURLSession *session(void) {
     return s;
 }
 static void get(NSURL *url, NSUInteger limit, void (^done)(NSData *data, NSString *error)) {
-    if (!url || !([url.scheme isEqualToString:@"https"] || [url.scheme isEqualToString:@"http"])) { done(nil, @"not a web address"); return; }
+    if (!url || !([url.scheme isEqualToString:@"https"] || [url.scheme isEqualToString:@"http"])) { done(nil, @"不是有效的网址"); return; }
     [[session() dataTaskWithURL:url completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
         NSInteger code = [response isKindOfClass:NSHTTPURLResponse.class] ? ((NSHTTPURLResponse *)response).statusCode : 0;
         if (error) done(nil, error.localizedDescription);
-        else if (code != 200) done(nil, [NSString stringWithFormat:@"the server answered %ld", (long)code]);
-        else if (data.length > limit) done(nil, @"the file is too large");
+        else if (code != 200) done(nil, [NSString stringWithFormat:@"服务器返回状态码 %ld", (long)code]);
+        else if (data.length > limit) done(nil, @"文件过大");
         else done(data, nil);
     }] resume];
 }
@@ -92,7 +92,7 @@ static void fetch(NSString *url, void (^done)(void)) {
         @synchronized (gLock) {
             for (NSMutableDictionary *s in gSources) { if (![s[@"url"] isEqualToString:url]) continue;
                 if (data && apply_index(s, data)) { [s removeObjectForKey:@"error"]; s[@"fetched"] = NSDate.date; [data writeToFile:cache_path(url) atomically:YES]; }
-                else s[@"error"] = error ?: @"this is not a source (no repo.json with packages)"; }
+                else s[@"error"] = error ?: @"这不是插件源（没有包含插件包的 repo.json）"; }
         }
         changed(); if (done) done();
     });
@@ -101,8 +101,8 @@ NSString *sources_add(NSString *url) {
     load(); url = [url stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
     if (url.length && ![url containsString:@"://"]) url = [@"https://" stringByAppendingString:url];
     NSURL *u = [NSURL URLWithString:url];
-    if (!u.host.length || !([u.scheme isEqualToString:@"https"] || [u.scheme isEqualToString:@"http"])) return @"That is not a web address.";
-    @synchronized (gLock) { for (NSDictionary *s in gSources) if ([s[@"url"] isEqualToString:url]) return @"That source is already in the list.";
+    if (!u.host.length || !([u.scheme isEqualToString:@"https"] || [u.scheme isEqualToString:@"http"])) return @"这不是有效的网址。";
+    @synchronized (gLock) { for (NSDictionary *s in gSources) if ([s[@"url"] isEqualToString:url]) return @"该插件源已在列表中。";
         [gSources addObject:[@{ @"url": url, @"name": u.host, @"packages": @[] } mutableCopy]]; }
     save_list(); changed(); fetch(url, nil);
     return nil;
@@ -140,14 +140,14 @@ NSDictionary *sources_available_package(NSString *identifier) {
 }
 void sources_install(NSDictionary *package, void (^done)(NSString *error)) {
     NSString *identifier = text(package[@"id"]); void (^finish)(NSString *) = ^(NSString *error) { changed(); dispatch_async(dispatch_get_main_queue(), ^{ if (done) done(error); }); };
-    if (!valid_id(identifier)) { finish(@"The package has no usable identifier."); return; }
+    if (!valid_id(identifier)) { finish(@"插件包没有可用的标识符。"); return; }
     void (^store)(NSDictionary *) = ^(NSDictionary *file) {
-        if (![file isKindOfClass:NSDictionary.class] || !text(file[@"script"]).length) { finish(@"The package has no script."); return; }
-        if (text(file[@"id"]) && ![text(file[@"id"]) isEqualToString:identifier]) { finish(@"The package file is for another tweak."); return; }
+        if (![file isKindOfClass:NSDictionary.class] || !text(file[@"script"]).length) { finish(@"插件包缺少脚本。"); return; }
+        if (text(file[@"id"]) && ![text(file[@"id"]) isEqualToString:identifier]) { finish(@"插件包文件属于其他插件。"); return; }
         NSMutableDictionary *m = [package mutableCopy]; [m addEntriesFromDictionary:file]; m[@"id"] = identifier; m[@"installed"] = @(NSDate.date.timeIntervalSince1970);
         // the icon stays with the package, so that it shows without its source
         NSData *json = [NSJSONSerialization dataWithJSONObject:m options:0 error:nil];
-        if (!json || ![json writeToFile:installed_path(identifier) atomically:YES]) { finish(@"The package could not be saved."); return; }
+        if (!json || ![json writeToFile:installed_path(identifier) atomically:YES]) { finish(@"无法保存插件包。"); return; }
         rl_tweak_set(identifier, YES); rl_log(@"[SOURCES] installed %@ %@", identifier, m[@"version"]);
         if (g_rl_ready) dispatch_async(rl_tweak_queue(), ^{ if (!script_is_running(identifier)) script_start(identifier); });
         finish(nil);
@@ -155,11 +155,11 @@ void sources_install(NSDictionary *package, void (^done)(NSString *error)) {
     if (text(package[@"script"]).length) { store(package); return; }
     NSString *file = text(package[@"file"]), *source = text(package[@"source"]); NSURL *base = index_url(source);
     NSURL *url = file && base ? [NSURL URLWithString:file relativeToURL:base] : nil;
-    if (!url) { finish(@"The source does not say where the package is."); return; }
+    if (!url) { finish(@"插件源未提供插件包地址。"); return; }
     get(url.absoluteURL, kMaxPackage, ^(NSData *data, NSString *error) {
-        if (!data) { finish([NSString stringWithFormat:@"The package could not be downloaded: %@.", error]); return; }
+        if (!data) { finish([NSString stringWithFormat:@"无法下载插件包：%@。", error]); return; }
         NSString *want = text(package[@"sha256"]).lowercaseString;
-        if (want.length && ![want isEqualToString:sha256(data)]) { finish(@"The downloaded package is not the one the source lists (checksum mismatch)."); return; }
+        if (want.length && ![want isEqualToString:sha256(data)]) { finish(@"下载的插件包与插件源所列不一致（校验和不匹配）。"); return; }
         store([NSJSONSerialization JSONObjectWithData:data options:0 error:nil]);
     });
 }

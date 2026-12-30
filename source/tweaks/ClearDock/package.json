@@ -3,18 +3,18 @@
   "name": "ClearDock",
   "version": "1.0",
   "author": "34306",
-  "section": "Dock",
-  "description": "Removes the glass behind the dock, so the icons stand on the wallpaper.",
+  "section": "程序坞",
+  "description": "移除程序坞背后的玻璃背景，让图标直接呈现在壁纸上。",
   "prefs": [
     {
       "key": "background",
-      "title": "Hide the background",
+      "title": "隐藏背景",
       "kind": "switch",
       "default": true
     },
     {
       "key": "shadow",
-      "title": "Hide the shadow",
+      "title": "隐藏阴影",
       "kind": "switch",
       "default": true
     }

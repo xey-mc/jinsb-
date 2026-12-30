@@ -54,12 +54,12 @@ static UIImage *placeholder(NSString *symbol, CGFloat side) {
 
 // "GET", "UPDATE" or "OPEN" for a package, by what is installed.
 static NSString *package_action(NSDictionary *package) {
-    NSDictionary *have = sources_installed_package(package[@"id"]); if (!have) return @"GET";
-    return sources_compare_versions(package[@"version"], have[@"version"]) == NSOrderedDescending ? @"UPDATE" : @"INSTALLED";
+    NSDictionary *have = sources_installed_package(package[@"id"]); if (!have) return @"获取";
+    return sources_compare_versions(package[@"version"], have[@"version"]) == NSOrderedDescending ? @"更新" : @"已安装";
 }
 static void show_error(UIViewController *from, NSString *title, NSString *message) {
     UIAlertController *a = [UIAlertController alertControllerWithTitle:title message:message preferredStyle:UIAlertControllerStyleAlert];
-    [a addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel handler:nil]]; [from presentViewController:a animated:YES completion:nil];
+    [a addAction:[UIAlertAction actionWithTitle:@"好" style:UIAlertActionStyleCancel handler:nil]]; [from presentViewController:a animated:YES completion:nil];
 }
 
 // ---------------- one package ----------------
@@ -75,12 +75,12 @@ static void show_error(UIViewController *from, NSString *title, NSString *messag
     [NSNotificationCenter.defaultCenter addObserver:self.tableView selector:@selector(reloadData) name:SourcesChanged object:nil]; }
 - (NSArray<NSArray<NSString *> *> *)facts {
     NSMutableArray *a = [NSMutableArray array]; NSDictionary *p = _package, *have = sources_installed_package(p[@"id"]);
-    [a addObject:@[@"Version", p[@"version"] ?: @""]];
-    if (have && ![have[@"version"] isEqual:p[@"version"]]) [a addObject:@[@"Installed", have[@"version"] ?: @""]];
-    if ([p[@"author"] isKindOfClass:NSString.class]) [a addObject:@[@"Author", p[@"author"]]];
-    if ([p[@"section"] isKindOfClass:NSString.class]) [a addObject:@[@"Section", p[@"section"]]];
-    [a addObject:@[@"Identifier", p[@"id"] ?: @""]];
-    for (NSDictionary *s in sources_all()) if ([s[@"url"] isEqualToString:p[@"source"]]) [a addObject:@[@"Source", s[@"name"] ?: @""]];
+    [a addObject:@[@"版本", p[@"version"] ?: @""]];
+    if (have && ![have[@"version"] isEqual:p[@"version"]]) [a addObject:@[@"已安装版本", have[@"version"] ?: @""]];
+    if ([p[@"author"] isKindOfClass:NSString.class]) [a addObject:@[@"作者", p[@"author"]]];
+    if ([p[@"section"] isKindOfClass:NSString.class]) [a addObject:@[@"分类", p[@"section"]]];
+    [a addObject:@[@"标识符", p[@"id"] ?: @""]];
+    for (NSDictionary *s in sources_all()) if ([s[@"url"] isEqualToString:p[@"source"]]) [a addObject:@[@"插件源", s[@"name"] ?: @""]];
     return a;
 }
 - (BOOL)installed { return sources_installed_package(_package[@"id"]) != nil; }
@@ -93,21 +93,21 @@ static void show_error(UIViewController *from, NSString *title, NSString *messag
     if (ip.section == 0) {
         SourceCell *cell = [[SourceCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil]; cell.selectionStyle = UITableViewCellSelectionStyleNone;
         cell.title.text = p[@"name"]; cell.title.font = [UIFont systemFontOfSize:20 weight:UIFontWeightBold]; cell.line1.text = [p[@"author"] isKindOfClass:NSString.class] ? p[@"author"] : p[@"id"]; cell.line2.text = nil;
-        NSString *action = _busy ? @"…" : package_action(p); UIButtonConfiguration *conf = [action isEqualToString:@"INSTALLED"] ? [UIButtonConfiguration grayButtonConfiguration] : [UIButtonConfiguration filledButtonConfiguration];
-        conf.cornerStyle = UIButtonConfigurationCornerStyleCapsule; conf.title = action; cell.button.configuration = conf; cell.button.enabled = !_busy && ![action isEqualToString:@"INSTALLED"];
+        NSString *action = _busy ? @"…" : package_action(p); UIButtonConfiguration *conf = [action isEqualToString:@"已安装"] ? [UIButtonConfiguration grayButtonConfiguration] : [UIButtonConfiguration filledButtonConfiguration];
+        conf.cornerStyle = UIButtonConfigurationCornerStyleCapsule; conf.title = action; cell.button.configuration = conf; cell.button.enabled = !_busy && ![action isEqualToString:@"已安装"];
         cell.tapped = ^{ [me install]; };
         [cell show:p symbol:@"puzzlepiece.extension"]; return cell;
     }
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:ip.section == 2 ? UITableViewCellStyleValue1 : UITableViewCellStyleDefault reuseIdentifier:nil]; cell.selectionStyle = UITableViewCellSelectionStyleNone;
-    if (ip.section == 1) { cell.textLabel.numberOfLines = 0; cell.textLabel.text = [p[@"description"] isKindOfClass:NSString.class] && [p[@"description"] length] ? p[@"description"] : @"No description."; }
+    if (ip.section == 1) { cell.textLabel.numberOfLines = 0; cell.textLabel.text = [p[@"description"] isKindOfClass:NSString.class] && [p[@"description"] length] ? p[@"description"] : @"暂无说明。"; }
     else if (ip.section == 2) { NSArray *f = [self facts][ip.row]; cell.textLabel.text = f[0]; cell.detailTextLabel.text = f[1]; cell.detailTextLabel.adjustsFontSizeToFitWidth = YES; cell.detailTextLabel.minimumScaleFactor = 0.6; }
     else { BOOL settings = prefs_schema(p[@"id"]).count && ip.row == 0; cell.selectionStyle = UITableViewCellSelectionStyleDefault;
-        cell.textLabel.text = settings ? @"Settings" : @"Remove"; cell.textLabel.textColor = settings ? UIColor.labelColor : UIColor.systemRedColor;
+        cell.textLabel.text = settings ? @"设置" : @"移除"; cell.textLabel.textColor = settings ? UIColor.labelColor : UIColor.systemRedColor;
         cell.accessoryType = settings ? UITableViewCellAccessoryDisclosureIndicator : UITableViewCellAccessoryNone; }
     return cell;
 }
 - (NSString *)tableView:(UITableView *)tv titleForFooterInSection:(NSInteger)s {
-    return s == 3 && [self installed] ? (g_rl_ready ? @"The tweak is running. Its switch is in the Tweaks tab." : @"The tweak starts with the next Inject. Its switch is in the Tweaks tab.") : nil;
+    return s == 3 && [self installed] ? (g_rl_ready ? @"插件正在运行。它的开关在“插件”标签页中。" : @"插件将在下次注入时启动。它的开关在“插件”标签页中。") : nil;
 }
 - (void)tableView:(UITableView *)tv didSelectRowAtIndexPath:(NSIndexPath *)ip {
     [tv deselectRowAtIndexPath:ip animated:YES]; if (ip.section != 3) return; NSString *identifier = _package[@"id"];
@@ -116,7 +116,7 @@ static void show_error(UIViewController *from, NSString *title, NSString *messag
 }
 - (void)install {
     if (_busy) return; _busy = YES; [self.tableView reloadData]; __weak typeof(self) me = self;
-    sources_install(_package, ^(NSString *error) { typeof(self) s = me; if (!s) return; s->_busy = NO; [s.tableView reloadData]; if (error) show_error(s, @"Not installed", error); });
+    sources_install(_package, ^(NSString *error) { typeof(self) s = me; if (!s) return; s->_busy = NO; [s.tableView reloadData]; if (error) show_error(s, @"未安装", error); });
 }
 @end
 
@@ -133,7 +133,7 @@ static void show_error(UIViewController *from, NSString *title, NSString *messag
 - (void)reload {
     _source = nil; for (NSDictionary *s in sources_all()) if ([s[@"url"] isEqualToString:_url]) _source = s;
     self.title = _source[@"name"]; NSMutableDictionary *by = [NSMutableDictionary dictionary];
-    for (NSDictionary *p in _source[@"packages"]) { NSString *section = [p[@"section"] isKindOfClass:NSString.class] && [p[@"section"] length] ? p[@"section"] : @"Tweaks";
+    for (NSDictionary *p in _source[@"packages"]) { NSString *section = [p[@"section"] isKindOfClass:NSString.class] && [p[@"section"] length] ? p[@"section"] : @"插件";
         if (!by[section]) by[section] = [NSMutableArray array]; [by[section] addObject:p]; }
     for (NSString *k in by) [by[k] sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) { return [a[@"name"] caseInsensitiveCompare:b[@"name"]]; }];
     _bySection = by; _sections = [by.allKeys sortedArrayUsingSelector:@selector(caseInsensitiveCompare:)]; [self.tableView reloadData];
@@ -143,16 +143,16 @@ static void show_error(UIViewController *from, NSString *title, NSString *messag
 - (NSString *)tableView:(UITableView *)tv titleForHeaderInSection:(NSInteger)s { return _sections.count ? _sections[s] : nil; }
 - (NSString *)tableView:(UITableView *)tv titleForFooterInSection:(NSInteger)s {
     if (_sections.count) return s == (NSInteger)_sections.count - 1 && [_source[@"description"] length] ? _source[@"description"] : nil;
-    return _source[@"error"] ? [NSString stringWithFormat:@"This source could not be read: %@.", _source[@"error"]] : @"This source has no tweaks.";
+    return _source[@"error"] ? [NSString stringWithFormat:@"无法读取此插件源：%@。", _source[@"error"]] : @"此插件源没有插件。";
 }
 - (UITableViewCell *)tableView:(UITableView *)tv cellForRowAtIndexPath:(NSIndexPath *)ip {
     NSDictionary *p = _bySection[_sections[ip.section]][ip.row]; SourceCell *cell = [tv dequeueReusableCellWithIdentifier:@"p" forIndexPath:ip];
     cell.title.text = p[@"name"]; cell.line1.text = [NSString stringWithFormat:@"%@ · %@", [p[@"author"] isKindOfClass:NSString.class] ? p[@"author"] : p[@"id"], p[@"version"]];
     cell.line2.text = [p[@"description"] isKindOfClass:NSString.class] ? p[@"description"] : nil;
     NSString *action = package_action(p); UIButtonConfiguration *conf = [UIButtonConfiguration grayButtonConfiguration]; conf.cornerStyle = UIButtonConfigurationCornerStyleCapsule; conf.buttonSize = UIButtonConfigurationSizeSmall;
-    conf.title = [action isEqualToString:@"INSTALLED"] ? @"✓" : action; cell.button.configuration = conf; cell.button.enabled = ![action isEqualToString:@"INSTALLED"];
+    conf.title = [action isEqualToString:@"已安装"] ? @"✓" : action; cell.button.configuration = conf; cell.button.enabled = ![action isEqualToString:@"已安装"];
     __weak typeof(self) me = self; __weak SourceCell *wc = cell;
-    cell.tapped = ^{ wc.button.enabled = NO; sources_install(p, ^(NSString *error) { if (error) show_error(me, @"Not installed", error); }); };
+    cell.tapped = ^{ wc.button.enabled = NO; sources_install(p, ^(NSString *error) { if (error) show_error(me, @"未安装", error); }); };
     cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator; [cell show:p symbol:@"puzzlepiece.extension"]; return cell;
 }
 - (void)tableView:(UITableView *)tv didSelectRowAtIndexPath:(NSIndexPath *)ip {
@@ -165,7 +165,7 @@ static void show_error(UIViewController *from, NSString *title, NSString *messag
 @implementation SourcesViewController { NSArray<NSDictionary *> *_sources; }
 - (instancetype)init { return [super initWithStyle:UITableViewStyleInsetGrouped]; }
 - (void)viewDidLoad {
-    [super viewDidLoad]; self.title = @"Sources"; [self.tableView registerClass:SourceCell.class forCellReuseIdentifier:@"s"]; self.tableView.rowHeight = UITableViewAutomaticDimension; self.tableView.estimatedRowHeight = 76;
+    [super viewDidLoad]; self.title = @"插件源"; [self.tableView registerClass:SourceCell.class forCellReuseIdentifier:@"s"]; self.tableView.rowHeight = UITableViewAutomaticDimension; self.tableView.estimatedRowHeight = 76;
     self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd target:self action:@selector(add)];
     self.refreshControl = [UIRefreshControl new]; [self.refreshControl addTarget:self action:@selector(refresh) forControlEvents:UIControlEventValueChanged];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(reload) name:SourcesChanged object:nil]; [self reload];
@@ -186,19 +186,19 @@ static void show_error(UIViewController *from, NSString *title, NSString *messag
 - (void)reload { _sources = sources_all(); [self.tableView reloadData]; }
 - (void)refresh { __weak typeof(self) me = self; sources_refresh(^{ [me.refreshControl endRefreshing]; }); }
 - (void)add {
-    UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Add a source" message:@"The address of a source. Tweaks from a source work on SpringBoard like the built-in ones: add only sources you trust." preferredStyle:UIAlertControllerStyleAlert];
+    UIAlertController *a = [UIAlertController alertControllerWithTitle:@"添加插件源" message:@"填写插件源地址。来自插件源的插件与内置插件一样在 SpringBoard 中运行：只添加你信任的源。" preferredStyle:UIAlertControllerStyleAlert];
     [a addTextFieldWithConfigurationHandler:^(UITextField *f) { f.placeholder = @"https://example.com/repo"; f.keyboardType = UIKeyboardTypeURL; f.autocapitalizationType = UITextAutocapitalizationTypeNone; f.autocorrectionType = UITextAutocorrectionTypeNo; }];
     __weak typeof(self) me = self; __weak UIAlertController *wa = a;
-    [a addAction:[UIAlertAction actionWithTitle:@"Add" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { NSString *error = sources_add(wa.textFields.firstObject.text ?: @""); if (error) show_error(me, @"Not added", error); }]];
-    [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [a addAction:[UIAlertAction title:@"添加" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { NSString *error = sources_add(wa.textFields.firstObject.text ?: @""); if (error) show_error(me, @"未添加", error); }]];
+    [a addAction:[UIAlertAction title:@"取消" style:UIAlertActionStyleCancel handler:nil]];
     [self presentViewController:a animated:YES completion:nil];
 }
 - (NSInteger)tableView:(UITableView *)tv numberOfRowsInSection:(NSInteger)s { return _sources.count; }
-- (NSString *)tableView:(UITableView *)tv titleForFooterInSection:(NSInteger)s { return @"Pull down to check the sources again. Swipe a source to remove it; its installed tweaks stay."; }
+- (NSString *)tableView:(UITableView *)tv titleForFooterInSection:(NSInteger)s { return @"下拉可重新检查插件源。左滑可移除插件源；已安装的插件会保留。"; }
 - (UITableViewCell *)tableView:(UITableView *)tv cellForRowAtIndexPath:(NSIndexPath *)ip {
     NSDictionary *s = _sources[ip.row]; SourceCell *cell = [tv dequeueReusableCellWithIdentifier:@"s" forIndexPath:ip]; BOOL own = [s[@"url"] isEqualToString:kDefaultSourceURL];
-    cell.title.text = s[@"name"]; cell.line1.text = own ? @"Built in" : s[@"url"]; NSUInteger n = [s[@"packages"] count];
-    cell.line2.text = s[@"error"] && !n ? [NSString stringWithFormat:@"Not reachable: %@", s[@"error"]] : [NSString stringWithFormat:@"%lu tweak%@", (unsigned long)n, n == 1 ? @"" : @"s"];
+    cell.title.text = s[@"name"]; cell.line1.text = own ? @"内置" : s[@"url"]; NSUInteger n = [s[@"packages"] count];
+    cell.line2.text = s[@"error"] && !n ? [NSString stringWithFormat:@"无法访问：%@", s[@"error"]] : [NSString stringWithFormat:@"%lu 个插件", (unsigned long)n, n == 1 ? @"" : @"s"];
     cell.button.hidden = YES; cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator; [cell show:s symbol:@"shippingbox"]; return cell;
 }
 - (void)tableView:(UITableView *)tv didSelectRowAtIndexPath:(NSIndexPath *)ip {
@@ -207,6 +207,6 @@ static void show_error(UIViewController *from, NSString *title, NSString *messag
 - (BOOL)tableView:(UITableView *)tv canEditRowAtIndexPath:(NSIndexPath *)ip { return ![_sources[ip.row][@"url"] isEqualToString:kDefaultSourceURL]; }
 - (UISwipeActionsConfiguration *)tableView:(UITableView *)tv trailingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)ip {
     NSString *url = _sources[ip.row][@"url"]; if ([url isEqualToString:kDefaultSourceURL]) return nil;
-    return [UISwipeActionsConfiguration configurationWithActions:@[[UIContextualAction contextualActionWithStyle:UIContextualActionStyleDestructive title:@"Remove" handler:^(UIContextualAction *a, UIView *v, void (^done)(BOOL)) { sources_remove(url); done(YES); }]]];
+    return [UISwipeActionsConfiguration configurationWithActions:@[[UIContextualAction contextualActionWithStyle:UIContextualActionStyleDestructive title:@"移除" handler:^(UIContextualAction *a, UIView *v, void (^done)(BOOL)) { sources_remove(url); done(YES); }]]];
 }
 @end
