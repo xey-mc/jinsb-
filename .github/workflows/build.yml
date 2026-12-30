@@ -1,0 +1,50 @@
+name: Build IPA (zh-Hans)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Generate built-in source
+        run: python3 tools/make_source.py source --inline jinsb/default_source.json
+      - name: Build (unsigned, arm64e)
+        run: |
+          set -o pipefail
+          xcodebuild -project jinsb.xcodeproj -scheme jinsb -configuration Debug -sdk iphoneos \
+            -derivedDataPath build ARCHS=arm64e ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= \
+            PRODUCT_BUNDLE_IDENTIFIER=com.34306.jinsb build 2>&1 | tee build.log | tail -50
+      - name: Package IPA
+        run: |
+          APP=$(find build/Build/Products -maxdepth 2 -name '*.app' | head -1)
+          echo "app: $APP"
+          test -n "$APP" && test -d "$APP"
+          rm -rf Payload jinsb-zh.ipa
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry jinsb-zh.ipa Payload
+          ls -lh jinsb-zh.ipa
+          unzip -l jinsb-zh.ipa | head -20
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jinsb-zh-ipa
+          path: jinsb-zh.ipa
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: zh-1.0
+          name: jinsb 汉化版 1.0
+          body: |
+            简体中文汉化版，未签名 Debug 构建（arm64e，iPhone 17 Pro 等普通 arm64e 机型）。
+            支持 iOS 27.0 - 27.2.1。安装前需用自己的证书签名。
+          files: jinsb-zh.ipa
