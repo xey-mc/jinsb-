@@ -1,0 +1,16 @@
+{
+ "name": "IPCC Guard Source",
+ "description": "IPCC directory lock guard for jinsb.",
+ "packages": [
+  {
+   "id": "local.ipcc-guard",
+   "name": "IPCC Guard",
+   "version": "1.0.0",
+   "author": "Muse",
+   "description": "守卫 Carrier Bundles 6 个目录的 0555+immutable 锁定:每 5 分钟检查,发现被解锁就尝试用 setAttributes 恢复,结果打到 jinsb 日志并显示在设置页。不改 plist 内容、不改链接指向、不删文件。",
+   "section": "Diagnostics",
+   "file": "packages/local.ipcc-guard-1.0.0.json",
+   "sha256": "cbccec94854a3c593b4db0a3a7097023de87bee2d5f33bc44ae3e34acca6aa42"
+  }
+ ]
+}
