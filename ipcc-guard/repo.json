@@ -5,12 +5,12 @@
   {
    "id": "local.ipcc-guard",
    "name": "IPCC Guard",
-   "version": "1.0.1",
+   "version": "1.0.2",
    "author": "Muse",
-   "description": "守卫 Carrier Bundles 6 个目录的 0555+immutable 锁定:每 5 分钟检查,发现被解锁就尝试用 setAttributes 恢复,结果打到 jinsb 日志并显示在设置页。不改 plist 内容、不改链接指向、不删文件。",
+   "description": "守卫 Carrier Bundles 6 个目录的 0555+immutable 锁定:每 5 分钟检查,发现被解锁就尝试用 setAttributes 恢复,结果打到 jinsb 日志并以浮窗显示。不改 plist 内容、不改链接指向、不删文件。",
    "section": "Diagnostics",
-   "file": "packages/local.ipcc-guard-1.0.1.json",
-   "sha256": "9b36269d285f1480e2f04837f7f34bce4c8534f02a47fde7a6e2a625f01142de"
+   "file": "packages/local.ipcc-guard-1.0.2.json",
+   "sha256": "1923bad8041e0a0a0b561b6a615ca7d589b8a5cf1c8d2fd1c4d6371df8cbdf9a"
   }
  ]
 }
