@@ -1,0 +1,16 @@
+{
+ "name": "IPCC Probe Source",
+ "description": "Read-only IPCC directory probe for jinsb.",
+ "packages": [
+  {
+   "id": "local.ipcc-probe",
+   "name": "IPCC Probe (只读)",
+   "version": "1.0.0",
+   "author": "Muse",
+   "description": "只读探针:在 SpringBoard 里读 Carrier Bundles 各目录的属主/权限/可写性,结果打到 jinsb 日志。不改任何文件。",
+   "section": "Diagnostics",
+   "file": "packages/local.ipcc-probe-1.0.0.json",
+   "sha256": "a521ad10924d4b73d204be86317b3d46ff238312f414b9f8299ceaa482d41f1a"
+  }
+ ]
+}
